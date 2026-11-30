@@ -2155,11 +2155,14 @@
       turma: alTurma,
       dias: diasParaCapa(c.datas || []),
       sala: '',
-      alunos: alLista.map(a => ({
-        nome: a.aluno,
-        cpf: a.cpf || '',
-        cancelado: normalizaSituacao(a.situacao_matricula) === 'Cancelada'
-      }))
+      // só confirmados e cancelados (pré-matrícula e aguardando ficam de fora)
+      alunos: alLista
+        .filter(a => ['Confirmada', 'Cancelada'].includes(normalizaSituacao(a.situacao_matricula)))
+        .map(a => ({
+          nome: a.aluno,
+          cpf: a.cpf || '',
+          cancelado: normalizaSituacao(a.situacao_matricula) === 'Cancelada'
+        }))
     };
     try {
       localStorage.setItem('capa-dados', JSON.stringify(dados));
