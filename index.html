@@ -2147,7 +2147,7 @@
     return s.map(fmtBR).join(', ');
   }
 
-  // abre a capa com a turma e os alunos cadastrados (sem os cancelados)
+  // abre a capa com a turma e todos os alunos; os cancelados vão marcados
   $('al-capa').addEventListener('click', () => {
     const c = cursos.find(x => x.turma === alTurma) || {};
     const dados = {
@@ -2155,9 +2155,11 @@
       turma: alTurma,
       dias: diasParaCapa(c.datas || []),
       sala: '',
-      alunos: alLista
-        .filter(a => normalizaSituacao(a.situacao_matricula) !== 'Cancelada')
-        .map(a => ({nome: a.aluno, cpf: a.cpf || ''}))
+      alunos: alLista.map(a => ({
+        nome: a.aluno,
+        cpf: a.cpf || '',
+        cancelado: normalizaSituacao(a.situacao_matricula) === 'Cancelada'
+      }))
     };
     try {
       localStorage.setItem('capa-dados', JSON.stringify(dados));

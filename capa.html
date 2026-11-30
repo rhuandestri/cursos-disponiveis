@@ -103,6 +103,17 @@
   .botoes button.add { padding: 10px 18px; font-size: 15px; }
   .botoes button.rem { padding: 10px 18px; font-size: 15px; border: none; border-radius: 4px; cursor: pointer; color: #fff; }
 
+  /* Aluno cancelado: nome riscado e CANCELADO no lugar do CPF (aparece também na impressão) */
+  tr.cancelado td { color: #777; }
+  tr.cancelado td.nome { text-decoration: line-through; }
+  tr.cancelado td.cpf { position: relative; color: #777; text-decoration: line-through; text-align: center; padding-top: 9px; }
+  tr.cancelado td.cpf::before {
+    content: 'CANCELADO';
+    position: absolute; left: 0; right: 0; top: 1px;
+    font-size: 8px; font-weight: bold; letter-spacing: .5px;
+    color: #b02a37; text-decoration: none; text-align: center;
+  }
+
   /* ===== Regras de impressão ===== */
   @media print {
     @page { size: A4; margin: 0; }
@@ -177,10 +188,18 @@
   const tbody = document.getElementById('alunos');
 
   // Próximo número = último número da lista + 1 (ou a contagem, se o último não for número)
+  // Vaga de quem cancelou: o número fica livre e a próxima linha nova pega esse número
   function proximoNumero() {
-    const n = tbody.rows.length;
+    const linhas = Array.from(tbody.rows);
+    const ativos = new Set(linhas.filter(tr => !tr.classList.contains('cancelado')).map(tr => tr.cells[0].textContent.trim()));
+    const livres = linhas
+      .filter(tr => tr.classList.contains('cancelado'))
+      .map(tr => parseInt(tr.cells[0].textContent, 10))
+      .filter(n => !isNaN(n) && !ativos.has(String(n)));
+    if (livres.length) return Math.min(...livres);
+    const n = linhas.length;
     if (!n) return 1;
-    const ult = parseInt(tbody.rows[n - 1].cells[0].textContent, 10);
+    const ult = parseInt(linhas[n - 1].cells[0].textContent, 10);
     return isNaN(ult) ? n + 1 : ult + 1;
   }
 
@@ -226,10 +245,12 @@
     const linhas = Math.max(8, alunos.length);
     for (let i = 0; i < linhas; i++) {
       adicionarLinha(false);
+      tbody.rows[i].cells[0].textContent = String(i + 1);
       const a = alunos[i];
       if (a) {
         tbody.rows[i].cells[1].textContent = a.nome || '';
         tbody.rows[i].cells[2].textContent = formatarCPF(a.cpf || '');
+        if (a.cancelado) tbody.rows[i].classList.add('cancelado');
       }
     }
   })();
