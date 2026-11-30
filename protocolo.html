@@ -622,6 +622,16 @@
   novoConf.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarConferente(); } });
   novaFrase.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarFrase(); } });
 
+  // Aberto pelo botão "Protocolo" da lista de alunos: preenche nome e turma
+  (function preencherDoAluno() {
+    if (new URLSearchParams(location.search).get('aluno') !== '1') return;
+    var dados = null;
+    try { dados = JSON.parse(localStorage.getItem('protocolo-dados') || 'null'); } catch (e) {}
+    if (!dados) return;
+    document.getElementById('aluno-nome').value = dados.nome || '';
+    document.getElementById('aluno-turma').value = dados.turma || '';
+  })();
+
   // ---------- Ações ----------
   atualizarConferentes();
   atualizarFrases();

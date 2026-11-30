@@ -1936,6 +1936,7 @@
         <td class="nowrap">${n} ${n === 1 ? 'tentativa' : 'tentativas'}</td>
         <td class="al-acoes">
           <button class="btn-ghost btn-small" type="button" data-lig="${a.matricula}">Ligações</button>
+          <button class="btn-ghost btn-small" type="button" data-protocolo="${a.matricula}">Protocolo</button>
           <button class="btn-ghost btn-small" type="button" data-aluno-editar="${a.matricula}">Editar</button>
           <button class="btn-danger btn-small" type="button" data-aluno-excluir="${a.matricula}">Excluir</button>
         </td>
@@ -2148,6 +2149,21 @@
   }
 
   // abre a capa com a turma e todos os alunos; os cancelados vão marcados
+  // protocolo do aluno: abre já com o nome e a turma dele
+  $('al-corpo').addEventListener('click', e => {
+    const btn = e.target.closest('[data-protocolo]');
+    if (!btn) return;
+    const aluno = alLista.find(x => String(x.matricula) === btn.dataset.protocolo);
+    if (!aluno) return;
+    try {
+      localStorage.setItem('protocolo-dados', JSON.stringify({nome: aluno.aluno, turma: alTurma}));
+    } catch(err){
+      setStatus('Não foi possível abrir o protocolo neste navegador', true);
+      return;
+    }
+    window.open('protocolo.html?aluno=1', '_blank', 'noopener');
+  });
+
   $('al-capa').addEventListener('click', () => {
     const c = cursos.find(x => x.turma === alTurma) || {};
     const dados = {
