@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocolo - Verso de Anotações</title>
+<style>
+  @page { size: A4; margin: 12mm 11mm; }
+
+  :root { --line: #000; }
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; background: #e9e9e9; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+    font-size: 10pt;
+  }
+
+  .page {
+    background: #fff;
+    width: 186mm;
+    min-height: 273mm;
+    margin: 12px auto;
+    padding: 0;
+  }
+
+  /* Mesma grade de colunas em todas as tabelas (igual ao documento original):
+     [1] 27mm | [2] 24mm | [3] 100mm | [4] 35mm  = 186mm */
+  table {
+    width: 186mm;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  col.c1 { width: 27mm; }
+  col.c2 { width: 24mm; }
+  col.c3 { width: 100mm; }
+  col.c4 { width: 35mm; }
+  td, th {
+    border: 1px solid var(--line);
+    padding: 0;
+    vertical-align: middle;
+  }
+
+  /* Cabeçalho: título + Nome/Turma numa só tabela, para não duplicar bordas */
+  .cab .t td {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    height: 9mm;
+  }
+  .cab .n td {
+    height: 7mm;
+    font-weight: bold;
+    font-size: 10pt;
+  }
+  .cab .lbl { padding-left: 2mm; }
+  .turma-cell > div {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+  .turma-cell span { padding-left: 2mm; white-space: nowrap; }
+  .turma-cell input { flex: 1; min-width: 0; height: 100%; }
+
+  /* Conferências */
+  .conf thead th {
+    font-size: 10pt;
+    font-weight: bold;
+    height: 7mm;
+    text-align: center;
+  }
+  .conf tbody td { height: 12mm; }
+  .conf .label {
+    font-size: 9pt;
+    text-align: center;
+    padding: 0 1mm;
+  }
+
+  /* Contatos */
+  .ctitle { margin-top: 5mm; }
+  .ctitle td {
+    font-size: 13pt;
+    font-weight: bold;
+    text-align: center;
+    height: 8mm;
+  }
+  .contatos thead th {
+    font-size: 10pt;
+    font-weight: bold;
+    height: 7mm;
+    text-align: center;
+  }
+  .contatos tbody td { height: 6.8mm; }
+  .contatos input[type="text"] { font-size: 9pt; }
+
+  /* Conversação: a linha cresce com o texto; o ▾ escolhe uma frase rápida */
+  .conv-cell { position: relative; }
+  .contatos textarea {
+    display: block;
+    width: 100%;
+    min-height: 6.8mm;
+    border: none;
+    background: transparent;
+    resize: none;
+    overflow: hidden;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8pt;
+    line-height: 3.2mm;
+    padding: 1mm 7mm 1mm 1.5mm;
+    color: #000;
+    outline: none;
+  }
+  .contatos textarea:focus { background: #fff8c4; }
+  select.frase {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 6mm;
+    border: none;
+    border-left: 1px dotted #bbb;
+    background: transparent;
+    font-size: 8pt;
+    color: #555;
+    padding: 0;
+    text-align: center;
+    text-align-last: center;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    outline: none;
+  }
+  select.frase:hover { background: #f1f1f1; }
+
+  /* Campos: sem borda, preenchem a célula */
+  input[type="text"] {
+    width: 100%;
+    height: 100%;
+    min-height: 5.5mm;
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 10pt;
+    padding: 0 1.5mm;
+    color: #000;
+    outline: none;
+  }
+  input[type="text"]:focus { background: #fff8c4; }
+
+  /* Lista suspensa sem aparência de caixa, para imprimir limpo */
+  select.nome-conf {
+    width: 100%;
+    height: 100%;
+    min-height: 5.5mm;
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 10pt;
+    padding: 0 1.5mm;
+    color: #000;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+  }
+  select.nome-conf:focus { background: #fff8c4; }
+
+  .rodape {
+    margin-top: 6mm;
+    font-size: 7pt;
+    color: #222;
+    text-align: left;
+  }
+
+  /* Barra de ações (só na tela) */
+  .toolbar {
+    width: 186mm;
+    margin: 0 auto;
+    padding: 10px 0 0;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .toolbar button {
+    font: inherit;
+    font-size: 11pt;
+    padding: 6px 14px;
+    border: 1px solid #333;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .toolbar button.primary { background: #2b5d34; color: #fff; border-color: #2b5d34; }
+
+  /* Janela de configurações */
+  dialog {
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 18px;
+    width: min(440px, 92vw);
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+  dialog h3 { margin: 0 0 10px; font-size: 13pt; }
+  dialog h4 { margin: 16px 0 4px; font-size: 11pt; border-top: 1px solid #ddd; padding-top: 12px; }
+  dialog p { margin: 0 0 10px; font-size: 9pt; color: #444; }
+  .dlg-add { display: flex; gap: 8px; margin-bottom: 8px; }
+  .dlg-add input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 10pt;
+    padding: 6px 8px;
+    border: 1px solid #888;
+    border-radius: 4px;
+  }
+  dialog button {
+    font: inherit;
+    font-size: 10pt;
+    padding: 5px 10px;
+    border: 1px solid #333;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  dialog button.primary { background: #2b5d34; color: #fff; border-color: #2b5d34; }
+  .lista { list-style: none; margin: 0 0 6px; padding: 0; max-height: 26vh; overflow: auto; }
+  .lista li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid #ddd;
+    font-size: 10pt;
+  }
+  .lista li span { flex: 1; }
+  .lista li button { padding: 3px 8px; font-size: 9pt; flex-shrink: 0; }
+  .dlg-msg { font-size: 9pt; color: #a00; min-height: 1em; margin: 0 0 4px; }
+  .dlg-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+  /* Impressão: só o formulário, sempre 186mm de largura (cabe no A4 sem reduzir) */
+  @media print {
+    html, body { background: #fff; width: 186mm; }
+    .toolbar, dialog, select.frase { display: none !important; }
+    .page { width: 186mm; min-height: 0; margin: 0; padding: 0; }
+    .rodape { width: 186mm; }
+    input[type="text"]:focus, select.nome-conf:focus, .contatos textarea:focus { background: transparent; }
+    .ctitle, .cab, .conf { break-inside: avoid; }
+    .contatos tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button type="button" id="btn-config">Configurações</button>
+  <button type="button" id="btn-limpar">Limpar</button>
+  <button type="button" class="primary" id="btn-imprimir">Imprimir</button>
+</div>
+
+<!-- Configurações: conferentes e frases rápidas -->
+<dialog id="dlg" aria-labelledby="dlg-titulo">
+  <h3 id="dlg-titulo">Configurações</h3>
+
+  <h4>Conferentes</h4>
+  <p>Aparecem na lista suspensa de cada conferência.</p>
+  <div class="dlg-add">
+    <input type="text" id="novo-conf" placeholder="Nome completo" aria-label="Novo conferente">
+    <button type="button" class="primary" id="btn-add-conf">Adicionar</button>
+  </div>
+  <div class="dlg-msg" id="msg-conf"></div>
+  <ul class="lista" id="lista-conf"></ul>
+
+  <h4>Frases rápidas (Conversação)</h4>
+  <p>Aparecem no ▾ de cada linha de Conversação. Ao escolher uma frase, ela entra no texto e a data e a hora de agora são preenchidas na linha.</p>
+  <div class="dlg-add">
+    <input type="text" id="nova-frase" placeholder="Texto da frase" aria-label="Nova frase">
+    <button type="button" class="primary" id="btn-add-frase">Adicionar</button>
+  </div>
+  <div class="dlg-msg" id="msg-frase"></div>
+  <ul class="lista" id="lista-frases"></ul>
+
+  <div class="dlg-foot">
+    <button type="button" id="btn-fechar">Fechar</button>
+  </div>
+</dialog>
+
+<div class="page">
+
+  <!-- Cabeçalho -->
+  <table class="cab">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+    <tr class="t"><td colspan="4">Conferências Documentação Aluno</td></tr>
+    <tr class="n">
+      <td class="lbl">Nome:</td>
+      <td colspan="2"><input type="text" id="aluno-nome" aria-label="Nome do aluno"></td>
+      <td class="turma-cell"><div><span>Turma:</span><input type="text" id="aluno-turma" aria-label="Turma"></div></td>
+    </tr>
+  </table>
+
+  <!-- Conferências -->
+  <table class="conf">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+    <thead>
+      <tr>
+        <th>Conferência</th>
+        <th>Data</th>
+        <th>Nome Conferente</th>
+        <th>Assinatura</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="label">1ª Conferência / Matrícula</td>
+        <td><input type="text" class="data" aria-label="Data 1ª conferência"></td>
+        <td><select class="nome-conf" aria-label="Nome conferente 1ª conferência"></select></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="label">2ª Conferência</td>
+        <td><input type="text" class="data" aria-label="Data 2ª conferência"></td>
+        <td><select class="nome-conf" aria-label="Nome conferente 2ª conferência"></select></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="label">3ª Conferência</td>
+        <td><input type="text" class="data" aria-label="Data 3ª conferência"></td>
+        <td><select class="nome-conf" aria-label="Nome conferente 3ª conferência"></select></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td class="label">4ª Conferência</td>
+        <td><input type="text" class="data" aria-label="Data 4ª conferência"></td>
+        <td><select class="nome-conf" aria-label="Nome conferente 4ª conferência"></select></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Contatos para confirmação -->
+  <table class="ctitle">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+    <tr><td colspan="4">Contatos para Confirmação</td></tr>
+  </table>
+  <table class="contatos">
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Contato</th>
+        <th>Conversação</th>
+        <th>Colaborador</th>
+      </tr>
+    </thead>
+    <tbody id="contatos-body"></tbody>
+  </table>
+
+  <div class="rodape">Este documento foi classificado como informação pública e não possui restrições de acesso.</div>
+</div>
+
+<script>
+(function () {
+  // Mesmo projeto Supabase do sistema de turmas: conferentes e frases ficam salvas para todos
+  var CFG = {
+    url: 'https://evmhtbcfxcdxlnumcxca.supabase.co',
+    key: 'sb_publishable_kPkVNXWzAY0zFWytU9WrCg_2rJFjSiE'
+  };
+
+  var conferentes = [];
+  var frases = [];
+
+  function req(metodo, tabela, query, corpo) {
+    var headers = {
+      apikey: CFG.key,
+      Authorization: 'Bearer ' + CFG.key,
+      'Content-Type': 'application/json'
+    };
+    if (metodo !== 'GET') headers.Prefer = 'return=minimal';
+    return fetch(CFG.url + '/rest/v1/' + tabela + (query || ''), {
+      method: metodo,
+      headers: headers,
+      body: corpo ? JSON.stringify(corpo) : undefined
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (t) { throw new Error(t); });
+      return metodo === 'GET' ? res.json() : null;
+    });
+  }
+
+  function ordenar(arr) { arr.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }); }
+
+  function hojeBR() {
+    var d = new Date();
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  }
+  function horaAgora() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  // ---------- Linhas de contato ----------
+  var body = document.getElementById('contatos-body');
+  var frag = document.createDocumentFragment();
+  var ROWS = 22;
+  for (var i = 0; i < ROWS; i++) {
+    var tr = document.createElement('tr');
+    for (var c = 0; c < 4; c++) {
+      var td = document.createElement('td');
+      if (c === 2) {
+        td.className = 'conv-cell';
+        var ta = document.createElement('textarea');
+        ta.rows = 1;
+        ta.setAttribute('aria-label', 'Conversação linha ' + (i + 1));
+        var sel = document.createElement('select');
+        sel.className = 'frase';
+        sel.title = 'Frases rápidas';
+        sel.setAttribute('aria-label', 'Frases rápidas linha ' + (i + 1));
+        td.appendChild(ta);
+        td.appendChild(sel);
+      } else {
+        var campo = document.createElement('input');
+        campo.type = 'text';
+        campo.setAttribute('aria-label', ['Data', 'Contato', 'Conversação', 'Colaborador'][c] + ' linha ' + (i + 1));
+        td.appendChild(campo);
+      }
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  body.appendChild(frag);
+
+  // ---------- Conferentes ----------
+  var selects = document.querySelectorAll('select.nome-conf');
+  var datas = document.querySelectorAll('input.data');
+
+  function atualizarConferentes() {
+    selects.forEach(function (sel) {
+      var atual = sel.value;
+      sel.innerHTML = '';
+      var vazio = document.createElement('option');
+      vazio.value = '';
+      vazio.textContent = '— escolha —';
+      sel.appendChild(vazio);
+      sel._vazio = vazio;
+      conferentes.forEach(function (nome) {
+        var op = document.createElement('option');
+        op.value = nome;
+        op.textContent = nome;
+        sel.appendChild(op);
+      });
+      sel.value = conferentes.indexOf(atual) >= 0 ? atual : '';
+    });
+  }
+
+  selects.forEach(function (sel, idx) {
+    sel.addEventListener('change', function () {
+      // Ao escolher o conferente, preenche a data de hoje na mesma linha (se estiver vazia)
+      if (sel.value && datas[idx] && !datas[idx].value) datas[idx].value = hojeBR();
+    });
+  });
+
+  // ---------- Frases rápidas ----------
+  var textareas = document.querySelectorAll('.contatos textarea');
+  var frasesSel = document.querySelectorAll('select.frase');
+
+  function ajustarAltura(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = ta.scrollHeight + 'px';
+  }
+  function ajustarTodas() { textareas.forEach(ajustarAltura); }
+
+  function atualizarFrases() {
+    frasesSel.forEach(function (sel) {
+      sel.innerHTML = '';
+      var v = document.createElement('option');
+      v.value = '';
+      v.textContent = '▾';
+      sel.appendChild(v);
+      frases.forEach(function (f) {
+        var op = document.createElement('option');
+        op.value = f;
+        op.textContent = f;
+        sel.appendChild(op);
+      });
+      sel.value = '';
+    });
+  }
+
+  frasesSel.forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var frase = sel.value;
+      sel.value = '';
+      if (!frase) return;
+      var linha = sel.closest('tr');
+      var ta = sel.parentNode.querySelector('textarea');
+      ta.value = ta.value.trim() ? ta.value.trim() + '\n' + frase : frase;
+      ajustarAltura(ta);
+      // Data e hora de agora na mesma linha (se estiverem vazias)
+      var dataInp = linha.cells[0].querySelector('input');
+      var horaInp = linha.cells[1].querySelector('input');
+      if (!dataInp.value) dataInp.value = hojeBR();
+      if (!horaInp.value) horaInp.value = horaAgora();
+    });
+  });
+
+  textareas.forEach(function (ta) {
+    ta.addEventListener('input', function () { ajustarAltura(ta); });
+  });
+
+  // ---------- Janela de configurações ----------
+  var dlg = document.getElementById('dlg');
+  var listaConf = document.getElementById('lista-conf');
+  var listaFrases = document.getElementById('lista-frases');
+  var novoConf = document.getElementById('novo-conf');
+  var novaFrase = document.getElementById('nova-frase');
+  var msgConf = document.getElementById('msg-conf');
+  var msgFrase = document.getElementById('msg-frase');
+
+  function desenharLista(ul, arr, aoRemover) {
+    ul.innerHTML = '';
+    if (!arr.length) {
+      var vazio = document.createElement('li');
+      var s0 = document.createElement('span');
+      s0.textContent = 'Nenhum item cadastrado.';
+      s0.style.color = '#666';
+      vazio.appendChild(s0);
+      ul.appendChild(vazio);
+    }
+    arr.forEach(function (item, idx) {
+      var li = document.createElement('li');
+      var span = document.createElement('span');
+      span.textContent = item;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Remover';
+      btn.addEventListener('click', function () { aoRemover(idx); });
+      li.appendChild(span);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+
+  function desenharTudo() {
+    desenharLista(listaConf, conferentes, function (idx) {
+      req('DELETE', 'conferentes', '?nome=eq.' + encodeURIComponent(conferentes[idx]))
+        .then(carregarListas)
+        .catch(function (err) { msgConf.textContent = 'Erro ao remover: ' + err.message; });
+    });
+    desenharLista(listaFrases, frases, function (idx) {
+      req('DELETE', 'frases_protocolo', '?texto=eq.' + encodeURIComponent(frases[idx]))
+        .then(carregarListas)
+        .catch(function (err) { msgFrase.textContent = 'Erro ao remover: ' + err.message; });
+    });
+  }
+
+  function carregarListas() {
+    return Promise.all([
+      req('GET', 'conferentes', '?select=nome'),
+      req('GET', 'frases_protocolo', '?select=texto&order=criado_em.asc')
+    ]).then(function (r) {
+      conferentes = r[0].map(function (x) { return x.nome; });
+      ordenar(conferentes);
+      frases = r[1].map(function (x) { return x.texto; });
+      atualizarConferentes();
+      atualizarFrases();
+      desenharTudo();
+    }).catch(function (err) {
+      msgConf.textContent = 'Não foi possível carregar as listas: ' + err.message;
+    });
+  }
+
+  function adicionarConferente() {
+    var nome = novoConf.value.trim().replace(/\s+/g, ' ');
+    if (!nome) { msgConf.textContent = 'Digite um nome.'; return; }
+    if (conferentes.some(function (n) { return n.toLowerCase() === nome.toLowerCase(); })) {
+      msgConf.textContent = 'Esse nome já está na lista.';
+      return;
+    }
+    req('POST', 'conferentes', '', { nome: nome })
+      .then(function () {
+        novoConf.value = '';
+        msgConf.textContent = '';
+        return carregarListas();
+      })
+      .then(function () { novoConf.focus(); })
+      .catch(function (err) { msgConf.textContent = 'Erro ao salvar: ' + err.message; });
+  }
+
+  function adicionarFrase() {
+    var texto = novaFrase.value.trim().replace(/\s+/g, ' ');
+    if (!texto) { msgFrase.textContent = 'Digite a frase.'; return; }
+    if (frases.some(function (f) { return f.toLowerCase() === texto.toLowerCase(); })) {
+      msgFrase.textContent = 'Essa frase já está na lista.';
+      return;
+    }
+    req('POST', 'frases_protocolo', '', { texto: texto })
+      .then(function () {
+        novaFrase.value = '';
+        msgFrase.textContent = '';
+        return carregarListas();
+      })
+      .then(function () { novaFrase.focus(); })
+      .catch(function (err) { msgFrase.textContent = 'Erro ao salvar: ' + err.message; });
+  }
+
+  document.getElementById('btn-config').addEventListener('click', function () {
+    msgConf.textContent = '';
+    msgFrase.textContent = '';
+    novoConf.value = '';
+    novaFrase.value = '';
+    desenharTudo();
+    carregarListas();
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  document.getElementById('btn-fechar').addEventListener('click', function () { dlg.close(); });
+  document.getElementById('btn-add-conf').addEventListener('click', adicionarConferente);
+  document.getElementById('btn-add-frase').addEventListener('click', adicionarFrase);
+  novoConf.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarConferente(); } });
+  novaFrase.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarFrase(); } });
+
+  // ---------- Ações ----------
+  atualizarConferentes();
+  atualizarFrases();
+  ajustarTodas();
+  carregarListas();
+
+  window.addEventListener('beforeprint', function () {
+    selects.forEach(function (sel) { if (sel._vazio) sel._vazio.textContent = ''; });
+    ajustarTodas();
+  });
+  window.addEventListener('afterprint', function () {
+    selects.forEach(function (sel) { if (sel._vazio) sel._vazio.textContent = '— escolha —'; });
+  });
+
+  document.getElementById('btn-imprimir').addEventListener('click', function () { window.print(); });
+  document.getElementById('btn-limpar').addEventListener('click', function () {
+    if (!confirm('Limpar todos os campos preenchidos?')) return;
+    document.querySelectorAll('.page input[type="text"], .page textarea').forEach(function (el) {
+      el.value = '';
+    });
+    selects.forEach(function (sel) { sel.value = ''; });
+    ajustarTodas();
+  });
+})();
+</script>
+</body>
+</html>

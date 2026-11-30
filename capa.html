@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capa de Matrícula - SEST SENAT</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Times New Roman", Times, serif;
+    background: #e9ecef;
+    margin: 0;
+    padding: 20px;
+    color: #000;
+  }
+
+  /* ===== Painel de edição (não aparece na impressão) ===== */
+  .painel {
+    max-width: 794px;
+    margin: 0 auto 20px auto;
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .painel h2 { margin: 0 0 14px 0; font-size: 18px; color: #1a3e9e; }
+  .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .campo { display: flex; flex-direction: column; }
+  .campo.largo { grid-column: 1 / -1; }
+  .campo label { font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #333; }
+  .campo input {
+    padding: 8px 10px; font-size: 15px;
+    border: 1px solid #aab; border-radius: 4px;
+  }
+  .botoes { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .botoes button {
+    padding: 10px 18px; font-size: 15px; border: none; border-radius: 4px;
+    cursor: pointer; color: #fff; background: #1a3e9e;
+  }
+  .botoes button.sec { background: #6c757d; }
+  .dica { font-size: 12px; color: #666; margin-top: 10px; font-family: Arial, sans-serif; }
+
+  /* ===== Folha de impressão (A4) ===== */
+  .folha {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    background: #fff;
+    padding: 30mm 20mm;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.2);
+    text-align: center;
+  }
+
+  .logo {
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    font-size: 58px;
+    color: #1a4fa8;
+    letter-spacing: 2px;
+    margin: 0 0 6mm 0;
+    line-height: 1;
+  }
+  .logo span.barra { color: #1a4fa8; font-weight: 400; font-style: normal; padding: 0 6px; }
+
+  .curso-linha { font-size: 22px; color: #1a4fa8; margin: 0 0 10mm 0; }
+  .curso-linha b { font-weight: bold; }
+
+  .sala { font-size: 26px; font-weight: bold; color: #1a4fa8; margin: 0 0 4mm 0; }
+  .turma { font-size: 24px; font-weight: bold; color: #000; margin: 0 0 4mm 0; }
+  .dias { font-size: 24px; font-weight: bold; color: #e10000; margin: 0 0 12mm 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 2px solid #000;
+    font-size: 16px;
+  }
+  th, td {
+    border: 2px solid #000;
+    padding: 6px 8px;
+    height: 34px;
+  }
+  th { font-weight: bold; text-align: center; }
+  td.num { width: 8%; text-align: center; font-weight: bold; }
+  td.nome { width: 62%; }
+  td.cpf { width: 30%; text-align: center; }
+
+  td[contenteditable="true"]:focus, .editavel:focus {
+    outline: 2px dashed #1a3e9e;
+    outline-offset: -2px;
+    background: #f4f7ff;
+  }
+
+  .acoes-tabela { max-width: 794px; margin: 12px auto 0; display: flex; gap: 10px; justify-content: center; }
+  .acoes-tabela button, .botoes button.add {
+    padding: 8px 16px; font-size: 14px; border: none; border-radius: 4px;
+    cursor: pointer; color: #fff; background: #2b7a3d; font-family: Arial, Helvetica, sans-serif;
+  }
+  .acoes-tabela button.rem, .botoes button.rem { background: #b02a37; }
+  .botoes button.add { padding: 10px 18px; font-size: 15px; }
+  .botoes button.rem { padding: 10px 18px; font-size: 15px; border: none; border-radius: 4px; cursor: pointer; color: #fff; }
+
+  /* ===== Regras de impressão ===== */
+  @media print {
+    @page { size: A4; margin: 0; }
+    body { background: #fff; padding: 0; }
+    .painel, .acoes-tabela { display: none !important; }
+    tr { break-inside: avoid; }
+    .folha { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm; }
+    td[contenteditable="true"]:focus, .editavel:focus { outline: none; background: transparent; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Painel de edição ===== -->
+<div class="painel">
+  <h2>Editar capa de matrícula</h2>
+  <div class="campos">
+    <div class="campo largo">
+      <label for="inCurso">Curso</label>
+      <input id="inCurso" type="text" value="OPERADOR DE EMPILHADEIRA">
+    </div>
+    <div class="campo">
+      <label for="inSala">Sala</label>
+      <input id="inSala" type="text" value="SALA - 07 OFICINA">
+    </div>
+    <div class="campo">
+      <label for="inTurma">Turma</label>
+      <input id="inTurma" type="text" value="637.787">
+    </div>
+    <div class="campo largo">
+      <label for="inDias">Dias</label>
+      <input id="inDias" type="text" value="13, 14, 15 E 16/01/2026">
+    </div>
+  </div>
+  <div class="botoes">
+    <button onclick="window.print()">Imprimir</button>
+    <button class="add" onclick="adicionarLinha()">+ Adicionar linha</button>
+    <button class="rem" onclick="removerLinha()">− Remover última linha</button>
+    <button class="sec" onclick="limparNomes()">Limpar lista de alunos</button>
+  </div>
+  <p class="dica">Os campos acima atualizam a capa na hora. Para preencher nomes e CPF, clique direto na tabela. Ao imprimir, este painel não aparece.</p>
+</div>
+
+<!-- ===== Capa (folha A4) ===== -->
+<div class="folha">
+  <p class="logo">| SEST <span class="barra"></span> SENAT |</p>
+
+  <p class="curso-linha">CURSO : <b id="outCurso">OPERADOR DE EMPILHADEIRA</b></p>
+
+  <p class="sala" id="outSala">SALA - 07 OFICINA</p>
+  <p class="turma">TURMA: <span id="outTurma">637.787</span></p>
+  <p class="dias">DIAS: <span id="outDias">13, 14, 15 E 16/01/2026</span></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Nº</th>
+        <th>NOME</th>
+        <th>CPF</th>
+      </tr>
+    </thead>
+    <tbody id="alunos"></tbody>
+  </table>
+  <div class="acoes-tabela">
+    <button type="button" onclick="adicionarLinha()">+ Adicionar linha</button>
+    <button type="button" class="rem" onclick="removerLinha()">− Remover última linha</button>
+  </div>
+</div>
+
+<script>
+  // Tabela de alunos: começa com 8 linhas e dá para adicionar/remover
+  const tbody = document.getElementById('alunos');
+
+  // Próximo número = último número da lista + 1 (ou a contagem, se o último não for número)
+  function proximoNumero() {
+    const n = tbody.rows.length;
+    if (!n) return 1;
+    const ult = parseInt(tbody.rows[n - 1].cells[0].textContent, 10);
+    return isNaN(ult) ? n + 1 : ult + 1;
+  }
+
+  // Formata CPF como 000.000.000-00 (completa com zeros à esquerda se vier com 6 a 10 dígitos)
+  function formatarCPF(v) {
+    const d = String(v).replace(/\D/g, '');
+    if (d.length < 6 || d.length > 11) return v;
+    const x = d.padStart(11, '0');
+    return x.slice(0, 3) + '.' + x.slice(3, 6) + '.' + x.slice(6, 9) + '-' + x.slice(9);
+  }
+
+  function adicionarLinha(focar = true) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="num" contenteditable="true">' + proximoNumero() + '</td>' +
+      '<td class="nome" contenteditable="true"></td>' +
+      '<td class="cpf" contenteditable="true"></td>';
+    tbody.appendChild(tr);
+    if (focar) tr.querySelector('.nome').focus();
+  }
+
+  function removerLinha() {
+    if (tbody.rows.length <= 1) return;
+    const ultima = tbody.rows[tbody.rows.length - 1];
+    const preenchida = ultima.querySelector('.nome').textContent.trim() || ultima.querySelector('.cpf').textContent.trim();
+    if (preenchida && !confirm('A última linha tem dados. Remover mesmo assim?')) return;
+    tbody.removeChild(ultima);
+  }
+
+  // Dados vindos da tela de turmas (botão "Capa de matrícula"); sem dados, a capa abre em branco
+  (function preencherDaTurma() {
+    var dados = null;
+    try { dados = JSON.parse(localStorage.getItem('capa-dados') || 'null'); } catch (e) {}
+    if (!dados) {
+      for (let i = 0; i < 8; i++) adicionarLinha(false);
+      return;
+    }
+    document.getElementById('inCurso').value = dados.curso || '';
+    document.getElementById('inTurma').value = dados.turma || '';
+    document.getElementById('inDias').value = dados.dias || '';
+    document.getElementById('inSala').value = dados.sala || '';
+    const alunos = dados.alunos || [];
+    const linhas = Math.max(8, alunos.length);
+    for (let i = 0; i < linhas; i++) {
+      adicionarLinha(false);
+      const a = alunos[i];
+      if (a) {
+        tbody.rows[i].cells[1].textContent = a.nome || '';
+        tbody.rows[i].cells[2].textContent = formatarCPF(a.cpf || '');
+      }
+    }
+  })();
+
+  // Liga os campos do painel à capa
+  const ligacoes = [
+    ['inCurso', 'outCurso'],
+    ['inSala', 'outSala'],
+    ['inTurma', 'outTurma'],
+    ['inDias', 'outDias']
+  ];
+  ligacoes.forEach(([entrada, saida]) => {
+    const campo = document.getElementById(entrada);
+    const destino = document.getElementById(saida);
+    const atualiza = () => { destino.textContent = campo.value; };
+    campo.addEventListener('input', atualiza);
+    atualiza();
+  });
+
+  // Colar do Excel: cada linha copiada vira uma linha da tabela (Nome | CPF)
+  tbody.addEventListener('paste', function (e) {
+    const td = e.target.closest ? e.target.closest('td[contenteditable="true"]') : null;
+    if (!td) return;
+    e.preventDefault();
+    const texto = (e.clipboardData || window.clipboardData).getData('text/plain');
+    if (td.classList.contains('num')) {
+      document.execCommand('insertText', false, texto.replace(/\s+/g, ' ').trim());
+      return;
+    }
+    const linhas = texto.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(function (l) { return l.split('\t'); });
+    if (linhas.length === 1 && linhas[0].length === 1) {
+      document.execCommand('insertText', false, linhas[0][0].trim());
+      return;
+    }
+    const inicioLinha = Array.prototype.indexOf.call(tbody.rows, td.parentNode);
+    const inicioCol = td.classList.contains('cpf') ? 1 : 0;
+    linhas.forEach(function (cols, i) {
+      cols.forEach(function (valor, j) {
+        const col = inicioCol + j;
+        if (col > 1) return;
+        while (tbody.rows.length <= inicioLinha + i) adicionarLinha(false);
+        let v = valor.trim().replace(/^"|"$/g, '');
+        if (col === 1) v = formatarCPF(v);
+        tbody.rows[inicioLinha + i].cells[col + 1].textContent = v;
+      });
+    });
+  });
+
+  tbody.addEventListener('focusout', function (e) {
+    const td = e.target;
+    if (td.classList && td.classList.contains('cpf')) {
+      const f = formatarCPF(td.textContent.trim());
+      if (f !== td.textContent) td.textContent = f;
+    }
+  });
+  tbody.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('num')) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
+  function limparNomes() {
+    if (!confirm('Apagar os nomes e CPFs preenchidos na tabela?')) return;
+    document.querySelectorAll('#alunos td[contenteditable="true"]').forEach(td => td.textContent = '');
+  }
+</script>
+
+</body>
+</html>

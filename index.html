@@ -621,7 +621,11 @@
         <input type="search" id="al-busca" placeholder="Nome, CPF, matrícula ou e-mail">
       </label>
     </div>
-    <p><button class="btn-primary btn-small" type="button" id="al-novo">+ Adicionar aluno</button></p>
+    <p>
+      <button class="btn-primary btn-small" type="button" id="al-novo">+ Adicionar aluno</button>
+      <button class="btn-ghost btn-small" type="button" id="al-capa">Capa de matrícula</button>
+      <a class="btn-ghost btn-small" href="protocolo.html" target="_blank" rel="noopener">Protocolo</a>
+    </p>
     <p class="muted" id="al-msg"></p>
     <div class="tabela-wrap">
       <table class="hist-tabela">
@@ -2129,6 +2133,40 @@
   });
   $('lig-fechar').addEventListener('click', () => $('dlg-lig').close());
   $('al-novo').addEventListener('click', () => abrirAluno(null));
+
+  // "Dias" no formato da capa: "13, 14, 15 E 16/01/2026" (mesmo mês) ou lista de datas completas
+  function diasParaCapa(datas){
+    const s = datas.slice().sort();
+    if (!s.length) return '';
+    const mesmoMes = s.every(d => d.slice(0, 7) === s[0].slice(0, 7));
+    if (mesmoMes){
+      const dias = s.map(d => d.slice(8, 10));
+      const txt = dias.length > 1 ? dias.slice(0, -1).join(', ') + ' E ' + dias[dias.length - 1] : dias[0];
+      return `${txt}/${s[0].slice(5, 7)}/${s[0].slice(0, 4)}`;
+    }
+    return s.map(fmtBR).join(', ');
+  }
+
+  // abre a capa com a turma e os alunos cadastrados (sem os cancelados)
+  $('al-capa').addEventListener('click', () => {
+    const c = cursos.find(x => x.turma === alTurma) || {};
+    const dados = {
+      curso: c.curso || '',
+      turma: alTurma,
+      dias: diasParaCapa(c.datas || []),
+      sala: '',
+      alunos: alLista
+        .filter(a => normalizaSituacao(a.situacao_matricula) !== 'Cancelada')
+        .map(a => ({nome: a.aluno, cpf: a.cpf || ''}))
+    };
+    try {
+      localStorage.setItem('capa-dados', JSON.stringify(dados));
+    } catch(err){
+      setStatus('Não foi possível preparar a capa neste navegador', true);
+      return;
+    }
+    window.open('capa.html', '_blank', 'noopener');
+  });
   $('af-cancelar').addEventListener('click', () => $('dlg-aluno').close());
   $('lig-cancelar-edicao').addEventListener('click', () => resetLigForm());
 
