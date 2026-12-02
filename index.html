@@ -304,12 +304,14 @@
     .acoes-topo,.abas,.toolbar,.sidebar,.resumo,#aba-hist,.so-admin,.sub,.logo-escuro{display:none !important}
     .layout{display:block}
     .tabela-wrap{border:0;box-shadow:none;overflow:visible}
-    table{min-width:0}
-    th,td{padding:6px;font-size:11px;border-bottom:1px solid #ccc}
+    table{min-width:0 !important;width:100% !important}
+    td.curso{min-width:0 !important}
+    .datas{min-width:0 !important}
+    th,td{padding:7px 6px;font-size:14px;border-bottom:1px solid #ccc}
     th{background:#eee;color:#000;position:static}
     tr.fds td{background:#fff3c4 !important}
-    .badge,.chip{border:1px solid #999;background:#fff !important;color:#000 !important}
-    h1{font-size:18px;color:#000}
+    .badge,.chip{border:1px solid #999;background:#fff !important;color:#000 !important;font-size:12px}
+    h1{font-size:24px;color:#000}
     .logo-claro{height:24px}
     .col-sit,.col-insc{display:none !important}
     tr.cancelada{display:none !important}
@@ -1080,7 +1082,7 @@
   }
   function contagemHTML(c){
     const k = contagemDe(c);
-    return `<td class="num n-pre">${k.pre}</td><td class="num n-ok">${k.ok}</td><td class="num n-canc">${k.canc}</td>`;
+    return `<td class="num n-pre col-insc">${k.pre}</td><td class="num n-ok col-insc">${k.ok}</td><td class="num n-canc col-insc">${k.canc}</td>`;
   }
   // inscritos = pré-matrícula + confirmados (cancelados não contam)
   function inscritosDe(c){
