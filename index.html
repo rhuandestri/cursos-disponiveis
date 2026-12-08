@@ -626,6 +626,7 @@
     <p>
       <button class="btn-primary btn-small" type="button" id="al-novo">+ Adicionar aluno</button>
       <button class="btn-ghost btn-small" type="button" id="al-capa">Capa de matrícula</button>
+      <button class="btn-ghost btn-small" type="button" id="al-portaria">Capa da portaria</button>
       <a class="btn-ghost btn-small" href="protocolo.html" target="_blank" rel="noopener">Protocolo</a>
     </p>
     <p class="muted" id="al-msg"></p>
@@ -2166,7 +2167,7 @@
     window.open('protocolo.html?aluno=1', '_blank', 'noopener');
   });
 
-  $('al-capa').addEventListener('click', () => {
+  function abrirCapa(arquivo){
     const c = cursos.find(x => x.turma === alTurma) || {};
     const dados = {
       curso: c.curso || '',
@@ -2188,8 +2189,10 @@
       setStatus('Não foi possível preparar a capa neste navegador', true);
       return;
     }
-    window.open('capa.html', '_blank', 'noopener');
-  });
+    window.open(arquivo, '_blank', 'noopener');
+  }
+  $('al-capa').addEventListener('click', () => abrirCapa('capa.html'));
+  $('al-portaria').addEventListener('click', () => abrirCapa('portaria.html'));
   $('af-cancelar').addEventListener('click', () => $('dlg-aluno').close());
   $('lig-cancelar-edicao').addEventListener('click', () => resetLigForm());
 
