@@ -360,6 +360,7 @@
   <nav class="abas" role="tablist">
     <button class="aba" type="button" role="tab" data-aba="lista" aria-selected="true">Presencial</button>
     <button class="aba" type="button" role="tab" data-aba="web" aria-selected="false">Web Aula</button>
+    <button class="aba" type="button" role="tab" data-aba="tecnico" aria-selected="false">Cursos Técnicos</button>
     <button class="aba" type="button" role="tab" data-aba="espera" aria-selected="false">Lista de espera</button>
     <button class="aba" type="button" role="tab" data-aba="real" aria-selected="false">Outras turmas</button>
     <button class="aba" type="button" role="tab" data-aba="hist" aria-selected="false">Histórico</button>
@@ -528,6 +529,7 @@
         <select id="f-modalidade">
           <option value="presencial">Presencial</option>
           <option value="web">Web Aula</option>
+          <option value="tecnico">Cursos Técnicos</option>
         </select>
       </label>
       <label class="rot">Situação
@@ -1020,7 +1022,7 @@
   }
 
   /* ---------- coluna de cursos ---------- */
-  let modalAba = 'presencial'; // aba ativa: 'presencial' ou 'web'
+  let modalAba = 'presencial'; // aba ativa: 'presencial', 'web' ou 'tecnico'
   function daAbaAtual(c){ return (c.modalidade || 'presencial') === modalAba; }
 
   function renderSidebar(){
@@ -1549,8 +1551,8 @@
   });
 
   function mostrarAba(nome){
-    const ehLista = nome === 'lista' || nome === 'web';
-    if (ehLista) modalAba = nome === 'web' ? 'web' : 'presencial';
+    const ehLista = nome === 'lista' || nome === 'web' || nome === 'tecnico';
+    if (ehLista) modalAba = nome === 'web' ? 'web' : nome === 'tecnico' ? 'tecnico' : 'presencial';
     $('aba-lista').hidden = !ehLista;
     $('aba-real').hidden = nome !== 'real';
     $('aba-espera').hidden = nome !== 'espera';

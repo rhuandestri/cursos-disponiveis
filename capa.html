@@ -70,7 +70,8 @@
 
   .sala { font-size: 26px; font-weight: bold; color: #1a4fa8; margin: 0 0 4mm 0; }
   .turma { font-size: 24px; font-weight: bold; color: #000; margin: 0 0 4mm 0; }
-  .dias { font-size: 24px; font-weight: bold; color: #e10000; margin: 0 0 12mm 0; }
+  .dias { font-size: 24px; font-weight: bold; color: #e10000; margin: 0 0 4mm 0; }
+  .obs { font-size: 18px; color: #000; margin: 0 0 10mm 0; text-align: left; white-space: pre-wrap; }
 
   table {
     width: 100%;
@@ -147,6 +148,10 @@
       <label for="inDias">Dias</label>
       <input id="inDias" type="text" value="13, 14, 15 E 16/01/2026">
     </div>
+    <div class="campo largo">
+      <label for="inObs">Observação (opcional)</label>
+      <input id="inObs" type="text" placeholder="Deixe em branco se não precisar">
+    </div>
   </div>
   <div class="botoes">
     <button onclick="window.print()">Imprimir</button>
@@ -166,6 +171,7 @@
   <p class="sala" id="outSala">SALA - 07 OFICINA</p>
   <p class="turma">TURMA: <span id="outTurma">637.787</span></p>
   <p class="dias">DIAS: <span id="outDias">13, 14, 15 E 16/01/2026</span></p>
+  <p class="obs" id="outObsWrap" style="display:none"><b>OBSERVAÇÃO:</b> <span id="outObs"></span></p>
 
   <table>
     <thead>
@@ -241,6 +247,7 @@
     document.getElementById('inTurma').value = dados.turma || '';
     document.getElementById('inDias').value = dados.dias || '';
     document.getElementById('inSala').value = dados.sala || '';
+    document.getElementById('inObs').value = '';
     const alunos = dados.alunos || [];
     const linhas = Math.max(8, alunos.length);
     for (let i = 0; i < linhas; i++) {
@@ -269,6 +276,17 @@
     campo.addEventListener('input', atualiza);
     atualiza();
   });
+
+  // Observação: aparece na folha só quando estiver preenchida
+  const obsCampo = document.getElementById('inObs');
+  const obsSaida = document.getElementById('outObs');
+  const obsWrap = document.getElementById('outObsWrap');
+  const atualizaObs = () => {
+    obsSaida.textContent = obsCampo.value;
+    obsWrap.style.display = obsCampo.value.trim() ? '' : 'none';
+  };
+  obsCampo.addEventListener('input', atualizaObs);
+  atualizaObs();
 
   // Colar do Excel: cada linha copiada vira uma linha da tabela (Nome | CPF)
   tbody.addEventListener('paste', function (e) {
