@@ -114,9 +114,10 @@
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
     box-shadow:var(--shadow);overflow-x:auto;
   }
-  table{width:100%;border-collapse:collapse;min-width:720px}
-  th,td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--border);font-size:15px;vertical-align:middle}
-  td.curso{white-space:normal;min-width:220px;overflow-wrap:anywhere}
+  table{width:100%;border-collapse:collapse;min-width:0;table-layout:auto}
+  .tabela-wrap{overflow-x:hidden}
+  th,td{padding:12px 10px;text-align:left;border-bottom:1px solid var(--border);font-size:15px;vertical-align:middle}
+  td.curso{white-space:normal;min-width:0;overflow-wrap:anywhere}
   th{background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0}
   tbody tr:last-child td{border-bottom:0}
   tbody tr:hover td{background:var(--surface-2)}
@@ -124,13 +125,13 @@
   tr.fds:hover td{background:var(--weekend-bg);filter:brightness(.97)}
   tr.encerrada td{color:var(--muted)}
   .nowrap{white-space:nowrap}
-  .prox{font-weight:700;font-size:15px}
+  .prox{font-weight:700;font-size:15px;white-space:normal}
   .curso{font-weight:600}
   .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--primary);white-space:nowrap}
   .badge.fds{background:var(--weekend-tag);color:var(--primary-ink)}
   .badge.parcial{background:var(--weekend-bg);color:var(--weekend-ink);border:1px solid var(--weekend-tag)}
   .badge.enc{background:var(--surface-2);color:var(--muted)}
-  .datas{display:flex;flex-wrap:wrap;gap:5px;min-width:240px}
+  .datas{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
   .chip{font-size:12px;padding:2px 7px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);white-space:nowrap}
   .chip.fds{background:var(--weekend-tag);color:var(--primary-ink);border-color:var(--weekend-tag)}
   .acoes{display:flex;gap:6px;justify-content:flex-end}
