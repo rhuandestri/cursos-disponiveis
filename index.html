@@ -331,6 +331,8 @@
   .gerar-linha label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
   .dias-semana { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0; font-size: 13px; }
   .dias-semana label { display: inline-flex; align-items: center; gap: 4px; }
+  .chip.mais { cursor: pointer; font-weight: 700; border: 1px solid var(--border); background: var(--accent-soft); }
+  .texto-data { font-weight: 700; color: var(--primary); }
 </style>
 </head>
 <body>
@@ -570,8 +572,12 @@
         <span class="dica">"Adicionar período" soma as datas marcadas à lista abaixo, sem apagar o que já está lá. As datas de "Sem aula" saem da lista. Você também pode digitar datas avulsas no campo Datas.</span>
       </div>
       <label class="rot full">Datas
-        <textarea id="f-datas" rows="3" required placeholder="25/01/2027, 26/01/2027, 27/01/2027"></textarea>
+        <textarea id="f-datas" rows="3" placeholder="25/01/2027, 26/01/2027, 27/01/2027"></textarea>
         <span class="dica">Pode digitar separadas por vírgula ou uma por linha. Aceita 25/01/2027, 25/1/27 ou 25.01.2027.</span>
+      </label>
+      <label class="rot full">Texto no lugar das datas (opcional)
+        <input id="f-texto-data" placeholder="ex.: A definir">
+        <span class="dica">Se ainda não há datas, escreva aqui o que aparece no lugar (ex.: A definir, Em breve).</span>
       </label>
     </div>
     <p id="f-erro" class="erro-form" hidden></p>
@@ -1030,14 +1036,14 @@
 
   async function recarregar(){
     if (usaRemoto()){
-      cursos = (await api('GET', '?select=*&order=created_at.asc')).map(r => ({id: r.id, turma: r.turma, curso: r.curso, horario: r.horario, datas: r.datas, situacao: r.situacao || 'aberta', inscritos: r.inscritos || 0, modalidade: r.modalidade || 'presencial', cancelada_por: r.cancelada_por || null}));
+      cursos = (await api('GET', '?select=*&order=created_at.asc')).map(r => ({id: r.id, turma: r.turma, curso: r.curso, horario: r.horario, datas: r.datas, situacao: r.situacao || 'aberta', inscritos: r.inscritos || 0, modalidade: r.modalidade || 'presencial', cancelada_por: r.cancelada_por || null, texto_data: r.texto_data || null}));
     } else {
       cursos = carregarLocal();
     }
     await carregarContagens();
   }
 
-  const CAMPOS_TURMA = ['turma','curso','horario','datas','situacao','inscritos','modalidade','cancelada_por'];
+  const CAMPOS_TURMA = ['turma','curso','horario','datas','situacao','inscritos','modalidade','cancelada_por','texto_data'];
 
   function descreverMudancas(antes, depois){
     const partes = [];
@@ -1087,6 +1093,8 @@
 
   /* ---------- coluna de cursos ---------- */
   let modalAba = 'presencial'; // aba ativa: 'presencial', 'web' ou 'tecnico'
+  const LIMITE_CHIPS = 4;            // datas mostradas na lista antes do botão +N
+  const datasExpandidas = new Set(); // turmas com a lista de datas aberta
   function daAbaAtual(c){ return (c.modalidade || 'presencial') === modalAba; }
 
   function renderSidebar(){
@@ -1119,7 +1127,7 @@
 
   /* ---------- tabela ---------- */
   function dadosDe(c){
-    return {turma: c.turma, curso: c.curso, horario: c.horario, datas: c.datas,
+    return {turma: c.turma, curso: c.curso, horario: c.horario, datas: c.datas, texto_data: c.texto_data || null,
             situacao: c.situacao || 'aberta', inscritos: c.inscritos || 0, modalidade: c.modalidade || 'presencial', cancelada_por: c.cancelada_por || null};
   }
 
@@ -1163,12 +1171,17 @@
   function isoDeDate(d){
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
-  function primeiraData(c){ return [...c.datas].sort()[0]; }
-  function ultimaData(c){ return [...c.datas].sort().slice(-1)[0]; }
+  function primeiraData(c){ return [...(c.datas||[])].sort()[0] || ''; }
+  function ultimaData(c){ return [...(c.datas||[])].sort().slice(-1)[0] || ''; }
 
   // situação calculada pela data e pela escolha manual
   // 'passada' | 'cancelada' | 'andamento' | 'cheia' | 'aberta'
   function statusTurma(c){
+    // sem datas (só texto, ex.: "A definir"): não está encerrada
+    if (!c.datas || !c.datas.length){
+      if (c.situacao === 'cancelada') return 'cancelada';
+      return c.situacao === 'cheia' ? 'cheia' : 'aberta';
+    }
     const hj = hojeISO();
     if (ultimaData(c) < hj) return 'passada';
     if (c.situacao === 'cancelada') return 'cancelada';
@@ -1191,19 +1204,24 @@
     const fds = statusFds(c.datas);
     const classeBadge = fds === 'Sim' ? 'fds' : fds === 'Parcial' ? 'parcial' : '';
     const textoBadge = fds === 'Sim' ? 'Fim de semana' : fds === 'Parcial' ? 'Parcial' : 'Dias úteis';
-    const chips = c.datas.slice().sort().map(d => {
+    const todasDatas = c.datas.slice().sort();
+    const aberto = datasExpandidas.has(c.id);
+    const mostra = (aberto || todasDatas.length <= LIMITE_CHIPS) ? todasDatas : todasDatas.slice(0, LIMITE_CHIPS);
+    const chips = mostra.map(d => {
       const f = isFds(d);
       return `<span class="chip ${f ? 'fds' : ''}">${fmtBR(d).slice(0,5)} · ${DIAS[toDate(d).getDay()]}</span>`;
-    }).join('');
+    }).join('') + (todasDatas.length > LIMITE_CHIPS
+      ? `<button class="chip mais" type="button" data-expandir="${esc(c.id)}">${aberto ? 'recolher' : '+' + (todasDatas.length - LIMITE_CHIPS)}</button>`
+      : '');
     return `
       <tr data-st="${statusTurma(c)}" class="${fds !== 'Não' ? 'fds' : ''} ${prox ? '' : 'encerrada'} ${c.situacao === 'cancelada' ? 'cancelada' : ''}">
-        <td class="nowrap">${prox ? `<span class="prox">${fmtBR(prox)}</span>` : `<span class="badge enc">Encerrada</span>`}</td>
+        <td class="nowrap">${prox ? `<span class="prox">${fmtBR(prox)}</span>` : (!c.datas.length && c.texto_data ? `<span class="texto-data">${esc(c.texto_data)}</span>` : (!c.datas.length ? `<span class="badge enc">Sem data</span>` : `<span class="badge enc">Encerrada</span>`))}</td>
         <td class="curso"><button class="link-curso" type="button" data-calendario="${esc(c.curso)}" data-turma-cal="${esc(c.turma)}" title="Ver calendário desta turma">${esc(c.curso)}</button></td>
         <td class="nowrap">${esc(c.turma)}</td>
         <td class="nowrap">${esc(c.horario)}</td>
         <td class="nowrap col-sit">${badgeSituacao(c)}</td>
         ${contagemHTML(c)}
-        <td><div class="datas">${chips}</div></td>
+        <td><div class="datas">${chips || (c.texto_data ? `<span class="texto-data">${esc(c.texto_data)}</span>` : '<span class="muted">—</span>')}</div></td>
         <td class="nowrap"><span class="badge ${prox ? classeBadge : 'enc'}">${prox ? textoBadge : '—'}</span></td>
         <td>
           <div class="acoes so-admin">
@@ -1266,6 +1284,7 @@
     $('f-modalidade').value = c ? (c.modalidade || 'presencial') : modalAba;
     $('f-situacao').value = c && (c.situacao === 'cheia' || c.situacao === 'cancelada') ? c.situacao : 'aberta';
     $('f-datas').value = c ? c.datas.slice().sort().map(fmtBR).join(', ') : '';
+    $('f-texto-data').value = c ? (c.texto_data || '') : '';
     $('f-erro').hidden = true;
     $('btn-excluir-turma').hidden = !c;
     $('dlg').showModal();
@@ -1309,7 +1328,8 @@
     // datas que não existem ou estão escritas errado
     const {datas, invalidas} = validarDatas($('f-datas').value);
     if (invalidas.length) return mostrarErro(`Datas inválidas: ${invalidas.join(', ')}. Confira o dia, o mês e o ano (ex.: 25/01/2027).`);
-    if (!datas.length) return mostrarErro('Informe ao menos uma data (ou use Gerar datas por período).');
+    const textoData = $('f-texto-data').value.trim();
+    if (!datas.length && !textoData) return mostrarErro('Informe as datas ou um texto no lugar delas (ex.: A definir).');
 
     // horário fora do padrão: avisa e deixa decidir
     const padraoHorario = /^\d{2}h\d{2} às \d{2}h\d{2}$/.test(horario);
@@ -1327,7 +1347,7 @@
           extra = {cancelada_por: nome};
         }
       }
-      await gravar({turma, curso, horario, datas, situacao, inscritos, modalidade, ...extra}, editandoId);
+      await gravar({turma, curso, horario, datas, situacao, inscritos, modalidade, texto_data: textoData || null, ...extra}, editandoId);
       $('dlg').close();
       render();
       renderOutras();
@@ -1341,6 +1361,13 @@
 
   /* ---------- ações na tabela ---------- */
   $('corpo').addEventListener('click', async e => {
+    const exp = e.target.closest('[data-expandir]');
+    if (exp){
+      const id = exp.dataset.expandir;
+      if (datasExpandidas.has(id)) datasExpandidas.delete(id); else datasExpandidas.add(id);
+      render();
+      return;
+    }
     const btnSit = e.target.closest('[data-situacao]');
     if (btnSit){
       const c = cursos.find(x => x.id === btnSit.dataset.situacao);
