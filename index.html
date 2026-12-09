@@ -325,6 +325,12 @@
   @media (max-width:560px){
     .campos{grid-template-columns:1fr}
   }
+  .gerar-datas { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; }
+  .gerar-datas > span:first-child { font-weight: 700; font-size: 13px; }
+  .gerar-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0 4px; }
+  .gerar-linha label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
+  .dias-semana { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0; font-size: 13px; }
+  .dias-semana label { display: inline-flex; align-items: center; gap: 4px; }
 </style>
 </head>
 <body>
@@ -539,9 +545,33 @@
           <option value="cancelada">Cancelada</option>
         </select>
       </label>
+      <div class="rot full gerar-datas">
+        <span>Montar datas</span>
+        <div class="gerar-linha">
+          <label>Início <input type="date" id="f-ini"></label>
+          <label>Fim <input type="date" id="f-fim"></label>
+        </div>
+        <div class="dias-semana" role="group" aria-label="Dias da semana do período">
+          <label><input type="checkbox" value="1" checked> Seg</label>
+          <label><input type="checkbox" value="2" checked> Ter</label>
+          <label><input type="checkbox" value="3" checked> Qua</label>
+          <label><input type="checkbox" value="4" checked> Qui</label>
+          <label><input type="checkbox" value="5" checked> Sex</label>
+          <label><input type="checkbox" value="6"> Sáb</label>
+          <label><input type="checkbox" value="0"> Dom</label>
+        </div>
+        <label class="rot full">Sem aula nestes dias (opcional)
+          <textarea id="f-sem-aula" rows="2" placeholder="09/12/2026, 10/12/2026"></textarea>
+        </label>
+        <div class="gerar-linha">
+          <button class="btn-ghost btn-small" type="button" id="btn-gerar-datas">Adicionar período</button>
+          <button class="btn-ghost btn-small" type="button" id="btn-limpar-datas">Limpar lista</button>
+        </div>
+        <span class="dica">"Adicionar período" soma as datas marcadas à lista abaixo, sem apagar o que já está lá. As datas de "Sem aula" saem da lista. Você também pode digitar datas avulsas no campo Datas.</span>
+      </div>
       <label class="rot full">Datas
-        <textarea id="f-datas" rows="3" required placeholder="03/11/2026, 04/11/2026, 05/11/2026"></textarea>
-        <span class="dica">Use dd/mm/aaaa, separadas por vírgula.</span>
+        <textarea id="f-datas" rows="3" required placeholder="25/01/2027, 26/01/2027, 27/01/2027"></textarea>
+        <span class="dica">Pode digitar separadas por vírgula ou uma por linha. Aceita 25/01/2027, 25/1/27 ou 25.01.2027.</span>
       </label>
     </div>
     <p id="f-erro" class="erro-form" hidden></p>
@@ -889,16 +919,17 @@
   }
   function chaveData(c){ return proximaData(c.datas) || '9999-12-31'; }
   function validarDatas(texto){
-    const partes = texto.split(',').map(s => s.trim()).filter(Boolean);
+    const partes = texto.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     const datas = new Set(), invalidas = [];
     partes.forEach(p => {
-      const m = p.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      let ok = false;
+      const m = p.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})$/);
+      let ok = false, ano = 0;
       if (m){
-        const d = new Date(+m[3], +m[2] - 1, +m[1]);
-        ok = d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1];
+        ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+        const d = new Date(ano, +m[2] - 1, +m[1]);
+        ok = d.getFullYear() === ano && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1];
       }
-      if (ok) datas.add(`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`);
+      if (ok) datas.add(`${ano}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`);
       else invalidas.push(p);
     });
     return {datas: [...datas].sort(), invalidas};
@@ -913,6 +944,39 @@
   function esc(s){
     return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
+
+  /* ---------- montar datas: período + dias da semana + sem aula + avulsas ---------- */
+  function isoDe(d){ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  function listaParaCampo(datas){ $('f-datas').value = datas.map(fmtBR).join(', '); }
+
+  $('btn-gerar-datas').addEventListener('click', () => {
+    const ini = $('f-ini').value, fim = $('f-fim').value;
+    const marcados = [...document.querySelectorAll('.dias-semana input:checked')].map(i => Number(i.value));
+    const semAula = validarDatas($('f-sem-aula').value);
+    const atuais = validarDatas($('f-datas').value);
+    if (semAula.invalidas.length) return mostrarErro(`Datas de "Sem aula" inválidas: ${semAula.invalidas.join(', ')}.`);
+    if (atuais.invalidas.length) return mostrarErro(`Corrija antes as datas inválidas da lista: ${atuais.invalidas.join(', ')}.`);
+    const excluir = new Set(semAula.datas);
+    const conjunto = new Set(atuais.datas);
+
+    if (ini || fim){
+      if (!ini || !fim) return mostrarErro('Para montar um período, informe a data de início e a data de fim.');
+      if (ini > fim) return mostrarErro('A data de início é depois da data de fim.');
+      if (!marcados.length) return mostrarErro('Marque pelo menos um dia da semana.');
+      const limite = toDate(fim);
+      for (let d = toDate(ini); d <= limite; d.setDate(d.getDate() + 1)){
+        if (marcados.includes(d.getDay())) conjunto.add(isoDe(d));
+      }
+    }
+    excluir.forEach(iso => conjunto.delete(iso));
+
+    const final = [...conjunto].sort();
+    if (!final.length) return mostrarErro('A lista ficou vazia. Informe um período ou digite as datas.');
+    listaParaCampo(final);
+    $('f-erro').hidden = true;
+  });
+
+  $('btn-limpar-datas').addEventListener('click', () => { $('f-datas').value = ''; });
 
   /* ---------- tema ---------- */
   function aplicarTema(t){
@@ -1244,8 +1308,8 @@
 
     // datas que não existem ou estão escritas errado
     const {datas, invalidas} = validarDatas($('f-datas').value);
-    if (invalidas.length) return mostrarErro(`Datas inválidas: ${invalidas.join(', ')}. Use dd/mm/aaaa e datas que existem no calendário.`);
-    if (!datas.length) return mostrarErro('Informe ao menos uma data no formato dd/mm/aaaa.');
+    if (invalidas.length) return mostrarErro(`Datas inválidas: ${invalidas.join(', ')}. Confira o dia, o mês e o ano (ex.: 25/01/2027).`);
+    if (!datas.length) return mostrarErro('Informe ao menos uma data (ou use Gerar datas por período).');
 
     // horário fora do padrão: avisa e deixa decidir
     const padraoHorario = /^\d{2}h\d{2} às \d{2}h\d{2}$/.test(horario);
