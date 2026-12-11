@@ -367,7 +367,7 @@
   function liberar(){ tela.style.display = 'none'; }
   function bloquear(){ tela.style.display = 'flex'; }
   (async function(){
-    if (localStorage.getItem(CHAVE) === HASH_SENHA) return liberar();
+    if (sessionStorage.getItem(CHAVE) === HASH_SENHA) return liberar();
     bloquear();
   })();
   document.getElementById('form-senha').addEventListener('submit', async function(e){
@@ -376,7 +376,7 @@
     const erro = document.getElementById('erro-senha');
     const hash = await sha256(campo.value);
     if (hash === HASH_SENHA){
-      localStorage.setItem(CHAVE, hash);
+      sessionStorage.setItem(CHAVE, hash);
       erro.textContent = '';
       liberar();
     } else {
