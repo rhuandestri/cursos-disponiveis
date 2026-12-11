@@ -334,9 +334,58 @@
   .dias-semana label { display: inline-flex; align-items: center; gap: 4px; }
   .chip.mais { cursor: pointer; font-weight: 700; border: 1px solid var(--border); background: var(--accent-soft); }
   .texto-data { font-weight: 700; color: var(--primary); }
+  /* tela de senha */
+  #tela-senha{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg,#f4f6fa);padding:20px}
+  #tela-senha .caixa{background:var(--surface,#fff);border:1px solid var(--border,#dde3ee);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:28px;width:100%;max-width:340px;text-align:center}
+  #tela-senha h2{margin:0 0 6px;font-size:20px}
+  #tela-senha p{margin:0 0 16px;font-size:14px;color:var(--muted,#667)}
+  #tela-senha input{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--border,#ccd);border-radius:8px;box-sizing:border-box}
+  #tela-senha button{width:100%;margin-top:12px;padding:11px;font-size:16px;font-weight:600;border:0;border-radius:8px;background:var(--primary,#0b2d5b);color:#fff;cursor:pointer}
+  #tela-senha .erro{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}
 </style>
 </head>
 <body>
+<div id="tela-senha" style="display:none">
+  <form class="caixa" id="form-senha" autocomplete="off">
+    <h2>SEST SENAT · Cursos</h2>
+    <p>Digite a senha para acessar.</p>
+    <input type="password" id="input-senha" placeholder="Senha" autofocus>
+    <button type="submit">Entrar</button>
+    <div class="erro" id="erro-senha"></div>
+  </form>
+</div>
+<script>
+(function(){
+  const HASH_SENHA = 'cf1c7d7232caa9dae26ef066280e6c7d2d3f888753c8fe500b33683202d26384';
+  const CHAVE = 'cursos-acesso';
+  const tela = document.getElementById('tela-senha');
+  async function sha256(texto){
+    const bytes = new TextEncoder().encode(texto);
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  function liberar(){ tela.style.display = 'none'; }
+  function bloquear(){ tela.style.display = 'flex'; }
+  (async function(){
+    if (localStorage.getItem(CHAVE) === HASH_SENHA) return liberar();
+    bloquear();
+  })();
+  document.getElementById('form-senha').addEventListener('submit', async function(e){
+    e.preventDefault();
+    const campo = document.getElementById('input-senha');
+    const erro = document.getElementById('erro-senha');
+    const hash = await sha256(campo.value);
+    if (hash === HASH_SENHA){
+      localStorage.setItem(CHAVE, hash);
+      erro.textContent = '';
+      liberar();
+    } else {
+      erro.textContent = 'Senha incorreta.';
+      campo.select();
+    }
+  });
+})();
+</script>
 <div class="wrap">
 
   <header>
